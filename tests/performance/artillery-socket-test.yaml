@@ -1,0 +1,80 @@
+config:
+  target: "http://localhost:3000"
+  phases:
+    - duration: 60
+      arrivalRate: 5
+      name: "Warm-up Phase"
+    - duration: 120
+      arrivalRate: 20
+      name: "Load Test Phase"
+    - duration: 30
+      arrivalRate: 50
+      name: "Peak Load Phase"
+  processor: "./socket-auth-helper.js"
+  socketio:
+    transports: ["websocket"]
+
+scenarios:
+  - name: "Chat Flow Scenario"
+    engine: socketio
+    flow:
+      # Generate JWT token for authentication
+      - function: "generateToken"
+
+      # Connect with authentication token (supports both auth and query)
+      - connect:
+          auth:
+            token: "{{ token }}"
+
+      # Wait for connection to be established
+      - think: 1
+
+      # Join a conversation room
+      - emit:
+          channel: "join_room"
+          data:
+            conversationId: "{{ $processEnvironment.TEST_CONVERSATION_ID }}"
+
+      # Wait a bit after joining
+      - think: 1
+
+      # Simulate typing indicator
+      - emit:
+          channel: "typing"
+          data:
+            conversationId: "{{ $processEnvironment.TEST_CONVERSATION_ID }}"
+            isTyping: true
+
+      - think: 2
+
+      # Send multiple messages in a loop
+      - loop:
+          - emit:
+              channel: "send_message"
+              data:
+                conversationId: "{{ $processEnvironment.TEST_CONVERSATION_ID }}"
+                content: "Performance test message {{ $randomString() }}"
+          - think: 3
+        count: 5
+
+      # Mark messages as read
+      - emit:
+          channel: "read_message"
+          data:
+            conversationId: "{{ $processEnvironment.TEST_CONVERSATION_ID }}"
+
+      - think: 2
+
+      # Disconnect
+      - disconnect:
+
+  - name: "Connection Storm Scenario"
+    engine: socketio
+    weight: 10
+    flow:
+      - function: "generateToken"
+      - connect:
+          auth:
+            token: "{{ token }}"
+      - think: 0.5
+      - disconnect:

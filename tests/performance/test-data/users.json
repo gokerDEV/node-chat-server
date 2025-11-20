@@ -1,0 +1,64 @@
+[
+  {
+    "email": "test1@example.com",
+    "password": "testpassword123",
+    "username": "testuser1",
+    "description": "Primary test user for authentication load testing"
+  },
+  {
+    "email": "test2@example.com",
+    "password": "testpassword123",
+    "username": "testuser2",
+    "description": "Secondary test user"
+  },
+  {
+    "email": "test3@example.com",
+    "password": "testpassword123",
+    "username": "testuser3",
+    "description": "Tertiary test user"
+  },
+  {
+    "email": "test4@example.com",
+    "password": "testpassword123",
+    "username": "testuser4",
+    "description": "Test user 4"
+  },
+  {
+    "email": "test5@example.com",
+    "password": "testpassword123",
+    "username": "testuser5",
+    "description": "Test user 5"
+  },
+  {
+    "email": "test6@example.com",
+    "password": "testpassword123",
+    "username": "testuser6",
+    "description": "Test user 6"
+  },
+  {
+    "email": "test7@example.com",
+    "password": "testpassword123",
+    "username": "testuser7",
+    "description": "Test user 7"
+  },
+  {
+    "email": "test8@example.com",
+    "password": "testpassword123",
+    "username": "testuser8",
+    "description": "Test user 8"
+  },
+  {
+    "email": "test9@example.com",
+    "password": "testpassword123",
+    "username": "testuser9",
+    "description": "Test user 9"
+  },
+  {
+    "email": "test10@example.com",
+    "password": "testpassword123",
+    "username": "testuser10",
+    "description": "Test user 10"
+  }
+]
+
+

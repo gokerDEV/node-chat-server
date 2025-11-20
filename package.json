@@ -1,0 +1,43 @@
+{
+  "name": "nodelab",
+  "version": "1.0.0",
+  "description": "Production-grade real-time messaging backend system",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "generate:types:server": "asyncapi generate models typescript ./asyncapi.yaml -o ./types/asyncapi-types --tsModelType interface --tsEnumType union --tsModuleSystem ESM --tsExportType named",
+    "reset:local": "node scripts/reset-local-services.js --confirm"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@elastic/elasticsearch": "^8.11.0",
+    "@sentry/node": "^7.91.0",
+    "@socket.io/redis-adapter": "^8.3.0",
+    "amqplib": "^0.10.3",
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "ioredis": "^5.3.2",
+    "joi": "^17.11.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.0.3",
+    "mongoose-lean-virtuals": "^0.9.0",
+    "node-cron": "^3.0.3",
+    "rate-limit-redis": "^4.2.3",
+    "sanitize-html": "^2.17.0",
+    "socket.io": "^4.6.1",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.0",
+    "winston": "^3.11.0"
+  },
+  "devDependencies": {
+    "@asyncapi/cli": "^4.1.1",
+    "@asyncapi/generator": "^2.0.0",
+    "nodemon": "^3.0.2"
+  }
+}

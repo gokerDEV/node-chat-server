@@ -1,0 +1,496 @@
+asyncapi: "3.0.0"
+
+info:
+  title: Real-Time Messaging Backend API
+  version: "1.0.0"
+  description: |
+    Production-grade real-time messaging backend system with WebSocket support via Socket.IO.
+    This specification defines all real-time events for the messaging application.
+  contact:
+    name: API Support
+
+servers:
+  development:
+    host: localhost:3000
+    protocol: ws
+    description: Development Socket.IO server
+  production:
+    host: api.example.com
+    protocol: wss
+    description: Production Socket.IO server
+
+defaultContentType: application/json
+
+channels:
+  root:
+    description: Root channel for all Socket.IO event multiplexing
+    messages:
+      joinRoom:
+        $ref: "#/components/messages/JoinRoomMessage"
+      sendMessage:
+        $ref: "#/components/messages/SendMessageMessage"
+      typing:
+        $ref: "#/components/messages/TypingMessage"
+      readMessage:
+        $ref: "#/components/messages/ReadMessageMessage"
+      userOnline:
+        $ref: "#/components/messages/UserOnlineMessage"
+      userOffline:
+        $ref: "#/components/messages/UserOfflineMessage"
+      messageReceived:
+        $ref: "#/components/messages/MessageReceivedMessage"
+      userTyping:
+        $ref: "#/components/messages/UserTypingMessage"
+      messagesRead:
+        $ref: "#/components/messages/MessagesReadMessage"
+      error:
+        $ref: "#/components/messages/ErrorMessage"
+
+operations:
+  joinRoom:
+    action: receive
+    channel:
+      $ref: "#/channels/root"
+    title: Join Room
+    summary: Client joins a conversation room
+    description: Allows a client to join a specific conversation room to receive messages for that conversation.
+    messages:
+      - $ref: "#/channels/root/messages/joinRoom"
+    security:
+      - type: http
+        scheme: bearer
+        bearerFormat: JWT
+
+  sendMessage:
+    action: receive
+    channel:
+      $ref: "#/channels/root"
+    title: Send Message
+    summary: Client sends a message in a conversation
+    description: Sends a message to a conversation. The message is persisted and broadcast to all participants in the conversation room.
+    messages:
+      - $ref: "#/channels/root/messages/sendMessage"
+    security:
+      - type: http
+        scheme: bearer
+        bearerFormat: JWT
+
+  typing:
+    action: receive
+    channel:
+      $ref: "#/channels/root"
+    title: Typing Indicator
+    summary: Client indicates typing status
+    description: Broadcasts typing status to other participants in a conversation.
+    messages:
+      - $ref: "#/channels/root/messages/typing"
+    security:
+      - type: http
+        scheme: bearer
+        bearerFormat: JWT
+
+  readMessage:
+    action: receive
+    channel:
+      $ref: "#/channels/root"
+    title: Mark Messages as Read
+    summary: Client marks messages as read
+    description: Marks all unread messages in a conversation as read and notifies other participants.
+    messages:
+      - $ref: "#/channels/root/messages/readMessage"
+    security:
+      - type: http
+        scheme: bearer
+        bearerFormat: JWT
+
+  userOnline:
+    action: send
+    channel:
+      $ref: "#/channels/root"
+    title: User Online
+    summary: Server notifies that a user came online
+    description: Broadcasted to all connected clients when a user comes online.
+    messages:
+      - $ref: "#/channels/root/messages/userOnline"
+
+  userOffline:
+    action: send
+    channel:
+      $ref: "#/channels/root"
+    title: User Offline
+    summary: Server notifies that a user went offline
+    description: Broadcasted to all connected clients when a user disconnects.
+    messages:
+      - $ref: "#/channels/root/messages/userOffline"
+
+  messageReceived:
+    action: send
+    channel:
+      $ref: "#/channels/root"
+    title: Message Received
+    summary: Server broadcasts a new message
+    description: Broadcasted to all participants in a conversation when a new message is sent.
+    messages:
+      - $ref: "#/channels/root/messages/messageReceived"
+
+  userTyping:
+    action: send
+    channel:
+      $ref: "#/channels/root"
+    title: User Typing
+    summary: Server broadcasts typing indicator
+    description: Broadcasted to other participants in a conversation when a user is typing.
+    messages:
+      - $ref: "#/channels/root/messages/userTyping"
+
+  messagesRead:
+    action: send
+    channel:
+      $ref: "#/channels/root"
+    title: Messages Read
+    summary: Server notifies that messages were marked as read
+    description: Broadcasted to other participants when messages in a conversation are marked as read.
+    messages:
+      - $ref: "#/channels/root/messages/messagesRead"
+
+  error:
+    action: send
+    channel:
+      $ref: "#/channels/root"
+    title: Error Event
+    summary: Server sends an error message
+    description: Sent to a client when an error occurs during event processing.
+    messages:
+      - $ref: "#/channels/root/messages/error"
+
+components:
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT-based authentication. The token should be passed in the Socket.IO handshake
+        via the auth.token property or query.token parameter.
+        Example: io('http://localhost:3000', { auth: { token: 'your-jwt-token' } })
+
+  messages:
+    JoinRoomMessage:
+      name: join_room
+      title: Join Room Message
+      summary: Client request to join a conversation room
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/JoinRoomPayload"
+
+    SendMessageMessage:
+      name: send_message
+      title: Send Message
+      summary: Client request to send a message
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/SendMessagePayload"
+
+    TypingMessage:
+      name: typing
+      title: Typing Indicator
+      summary: Client typing status update
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/TypingPayload"
+
+    ReadMessageMessage:
+      name: read_message
+      title: Mark Messages as Read
+      summary: Client request to mark messages as read
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/ReadMessagePayload"
+
+    UserOnlineMessage:
+      name: user_online
+      title: User Online Event
+      summary: Server notification that a user came online
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/UserOnlinePayload"
+
+    UserOfflineMessage:
+      name: user_offline
+      title: User Offline Event
+      summary: Server notification that a user went offline
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/UserOfflinePayload"
+
+    MessageReceivedMessage:
+      name: message_received
+      title: Message Received Event
+      summary: Server broadcast of a new message
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/MessageReceivedPayload"
+
+    UserTypingMessage:
+      name: user_typing
+      title: User Typing Event
+      summary: Server broadcast of typing indicator
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/UserTypingPayload"
+
+    MessagesReadMessage:
+      name: messages_read
+      title: Messages Read Event
+      summary: Server notification that messages were marked as read
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/MessagesReadPayload"
+
+    ErrorMessage:
+      name: error
+      title: Error Event
+      summary: Server error notification
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/ErrorPayload"
+
+  schemas:
+    JoinRoomPayload:
+      type: object
+      required:
+        - conversationId
+      properties:
+        conversationId:
+          type: string
+          description: The ID of the conversation room to join
+          example: "507f1f77bcf86cd799439011"
+
+    SendMessagePayload:
+      type: object
+      required:
+        - conversationId
+        - content
+      properties:
+        conversationId:
+          type: string
+          description: The ID of the conversation
+          example: "507f1f77bcf86cd799439011"
+        content:
+          type: string
+          description: The message content
+          minLength: 1
+          example: "Hello, how are you?"
+
+    TypingPayload:
+      type: object
+      required:
+        - conversationId
+        - isTyping
+      properties:
+        conversationId:
+          type: string
+          description: The ID of the conversation
+          example: "507f1f77bcf86cd799439011"
+        isTyping:
+          type: boolean
+          description: Whether the user is currently typing
+          example: true
+
+    ReadMessagePayload:
+      type: object
+      required:
+        - conversationId
+      properties:
+        conversationId:
+          type: string
+          description: The ID of the conversation
+          example: "507f1f77bcf86cd799439011"
+
+    UserOnlinePayload:
+      type: object
+      required:
+        - userId
+      properties:
+        userId:
+          type: string
+          description: The ID of the user who came online
+          example: "507f1f77bcf86cd799439011"
+
+    UserOfflinePayload:
+      type: object
+      required:
+        - userId
+      properties:
+        userId:
+          type: string
+          description: The ID of the user who went offline
+          example: "507f1f77bcf86cd799439011"
+
+    MessageReceivedPayload:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+
+    UserTypingPayload:
+      type: object
+      required:
+        - userId
+        - conversationId
+        - isTyping
+      properties:
+        userId:
+          type: string
+          description: The ID of the user who is typing
+          example: "507f1f77bcf86cd799439011"
+        conversationId:
+          type: string
+          description: The ID of the conversation
+          example: "507f1f77bcf86cd799439011"
+        isTyping:
+          type: boolean
+          description: Whether the user is currently typing
+          example: true
+
+    MessagesReadPayload:
+      type: object
+      required:
+        - userId
+        - conversationId
+      properties:
+        userId:
+          type: string
+          description: The ID of the user who marked messages as read
+          example: "507f1f77bcf86cd799439011"
+        conversationId:
+          type: string
+          description: The ID of the conversation
+          example: "507f1f77bcf86cd799439011"
+
+    ErrorPayload:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: Error message
+          example: "Conversation not found"
+
+    Message:
+      type: object
+      required:
+        - id
+        - conversationId
+        - senderId
+        - content
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: Message ID
+          example: "507f1f77bcf86cd799439011"
+        conversationId:
+          type: string
+          description: Conversation ID
+          example: "507f1f77bcf86cd799439011"
+        senderId:
+          type: string
+          description: Sender user ID
+          example: "507f1f77bcf86cd799439011"
+        content:
+          type: string
+          description: Message content
+          example: "Hello, how are you?"
+        createdAt:
+          type: string
+          format: date-time
+          description: Message creation timestamp
+          example: "2024-01-15T10:30:00.000Z"
+        score:
+          type: number
+          description: Elasticsearch relevance score (optional, only in search results)
+          example: 1.5
+
+    User:
+      type: object
+      required:
+        - id
+        - username
+        - email
+      properties:
+        id:
+          type: string
+          description: User ID
+          example: "507f1f77bcf86cd799439011"
+        username:
+          type: string
+          description: Username
+          example: "johndoe"
+        email:
+          type: string
+          format: email
+          description: User email address
+          example: "john@example.com"
+        isActive:
+          type: boolean
+          description: Whether the user is active
+          example: true
+        messageSettings:
+          type: object
+          description: User-defined message settings
+          properties:
+            classNames:
+              type: string
+              description: Custom CSS class names for styling messages
+              example: "custom-message-style"
+        createdAt:
+          type: string
+          format: date-time
+          description: User creation timestamp
+          example: "2024-01-15T10:30:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: User last update timestamp
+          example: "2024-01-15T10:30:00.000Z"
+
+    Conversation:
+      type: object
+      required:
+        - id
+        - participants
+      properties:
+        id:
+          type: string
+          description: Conversation ID
+          example: "507f1f77bcf86cd799439011"
+        participants:
+          type: array
+          items:
+            type: string
+          description: Array of participant user IDs
+          example: ["507f1f77bcf86cd799439011", "507f1f77bcf86cd799439012"]
+        lastMessageAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of the last message
+          example: "2024-01-15T10:30:00.000Z"
+        createdAt:
+          type: string
+          format: date-time
+          description: Conversation creation timestamp
+          example: "2024-01-15T10:30:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: Conversation last update timestamp
+          example: "2024-01-15T10:30:00.000Z"
+        unreadCount:
+          type: integer
+          description: Number of unread messages in this conversation
+          example: 5

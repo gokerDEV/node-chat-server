@@ -1,0 +1,168 @@
+---
+alwaysApply: true
+---
+
+# Core Development Rules (Project-Wide)
+
+## Context
+
+You are working on a production-grade real-time messaging backend using Node.js, Express, MongoDB (Mongoose), Redis, RabbitMQ, and Elasticsearch.
+The architecture follows a strict Layered pattern: Controller -> Service -> Repository -> Database.
+Global concerns include: Eventual Consistency (RabbitMQ), Caching (Redis), and Real-time events (Socket.IO).
+
+## Rules
+
+### architecture-layered-strictness (error)
+
+**Strict Layered Architecture**
+
+Enforce the following dependency flow:
+
+- **Controllers** can ONLY import **Services**. They must NOT import Repositories or Models directly.
+- **Services** can import **Repositories** and other Services. They must NOT import Models directly or handle HTTP objects (`req`, `res`).
+- **Repositories** are the ONLY layer allowed to import and use Mongoose **Models**.
+- **Utils/Helpers** can be used by any layer but must not contain business logic.
+
+### no-singleton-exports (error)
+
+**Export Classes, Not Instances**
+
+Do NOT export instantiated classes (Singletons) from Services or Repositories. This inhibits unit testing and dependency mocking.
+
+**Incorrect:**
+
+```javascript
+class UserService { ... }
+module.exports = new UserService();
+```
+
+**Correct:**
+
+```javascript
+class UserService { ... }
+module.exports = UserService;
+```
+
+When refactoring, ensure the consumer instantiates the class, preferably using Dependency Injection.
+
+### no-controller-try-catch (warning)
+
+**Avoid Repetitive Try/Catch in Controllers**
+
+Do not wrap every controller method in a `try/catch` block just to pass errors to `next()`.
+Use a wrapper utility (like `express-async-handler`) or a custom HOF (Higher-Order Function) to handle async errors globally.
+
+**Pattern to Avoid:**
+
+```javascript
+async method(req, res, next) {
+  try {
+    // logic
+  } catch (error) {
+    next(error);
+  }
+}
+```
+
+**Preferred Pattern:**
+
+```javascript
+const method = asyncHandler(async (req, res) => {
+  // logic
+});
+```
+
+### eventual-consistency-search (error)
+
+**Use Eventual Consistency for Search Indexing**
+
+Do NOT write to primary storage (MongoDB) and secondary storage (Elasticsearch) synchronously in the same service method. This causes data inconsistency if the second write fails.
+
+Requirement:
+
+1. Write to MongoDB.
+2. Publish an event to RabbitMQ (e.g., `message.created`).
+3. Create a background worker/consumer to handle the Elasticsearch indexing.
+
+Flag any code in `MessageService.js` that calls `SearchRepository` directly after `MessageRepository`.
+
+### socket-handler-modularization (warning)
+
+**Modularize Socket.IO Handlers**
+
+Do not define all Socket.IO event handlers inline within the `initialize` or `connection` callback in `SocketService.js`.
+
+**Requirement:**
+Extract handlers into dedicated controller/handler files (e.g., `handlers/chatHandler.js`).
+
+**Refactoring Target:**
+`services/SocketService.js` is currently a monolith. Break `join_room`, `send_message`, etc., into separate functions.
+
+### safe-json-parse (error)
+
+**Safe JSON Parsing in Consumers**
+
+Never use `JSON.parse()` directly on message content inside a Queue Consumer without a specific `try/catch` block for parsing errors.
+
+**Logic:**
+If parsing fails, the message is malformed and will _never_ succeed. It should be immediately acknowledged (removed from queue) and logged to Dead Letter Queue (DLQ), rather than retried.
+
+**Target:** Check `services/QueueService.js`.
+
+### no-n-plus-one-queries (warning)
+
+**Prevent N+1 Queries in Indexing**
+
+When indexing a document (e.g., in `SearchRepository`), avoid fetching related data (like `Conversation`) if that data was already available in the Service layer.
+Pass necessary denormalized data (e.g., `participantIds`) to the repository method instead of re-querying the database.
+
+### no-sync-io (error)
+
+**No Synchronous I/O in Runtime**
+
+Avoid `fs.readFileSync` or other synchronous I/O operations during application runtime or startup. Use `fs.promises` or `util.promisify`.
+
+**Target:** Check `server.js` for `fs.readFileSync` of `asyncapi.yaml`.
+
+### security-no-secrets-examples (error)
+
+**No Secrets in .env.example**
+
+`.env.example` files must NOT contain real or high-entropy secret values.
+
+**Incorrect:**
+`JWT_SECRET=super-secret-key-do-not-steal`
+
+**Correct:**
+`JWT_SECRET=` (empty) or `JWT_SECRET=change_me_in_production`
+
+### data-consistency-pagination (info)
+
+**Prefer Cursor-Based Pagination**
+
+For high-volume data like Messages, prefer Cursor-based pagination (using `_id` or `createdAt`) over Offset-based pagination (`skip/limit`).
+Ensure `MessageRepository` implementations utilize cursors for `getMessages`.
+
+### no-double-logging (warning)
+
+**Avoid Double Logging**
+
+Do NOT log errors in a catch block if you are immediately re-throwing the error.
+
+Let the global error handler handles the logging to avoid duplicate stack traces in logs.
+
+### db-transactions (error)
+
+**Atomic Database Operations**
+
+When performing multiple writes (e.g., creating a message AND updating a conversation), you MUST use a Transaction (Mongoose Session).
+
+Ensure Repositories accept a `session` option in their arguments.
+
+### repo-data-shaping (info)
+
+**Avoid Manual Data Mapping in Repos**
+
+Do not manually map `_id` to `id` inside Repository methods. Use the configured Mongoose plugin or `lean({ virtuals: true })`.
+
+Repositories should return entities, not manually constructed JSON objects.

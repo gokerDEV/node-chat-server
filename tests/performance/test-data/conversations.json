@@ -1,0 +1,39 @@
+[
+  {
+    "id": "conversation_1",
+    "description": "Primary test conversation for WebSocket load testing",
+    "participants": ["test1@example.com", "test2@example.com"],
+    "messageCount": 25,
+    "notes": "This conversation should have at least 20 messages pre-populated"
+  },
+  {
+    "id": "conversation_2",
+    "description": "Secondary test conversation",
+    "participants": ["test1@example.com", "test3@example.com"],
+    "messageCount": 30,
+    "notes": "Use for testing multiple concurrent conversations"
+  },
+  {
+    "id": "conversation_3",
+    "description": "Tertiary test conversation",
+    "participants": ["test2@example.com", "test3@example.com"],
+    "messageCount": 20,
+    "notes": "Shared conversation between test users"
+  },
+  {
+    "id": "conversation_4",
+    "description": "Test conversation 4",
+    "participants": ["test4@example.com", "test5@example.com"],
+    "messageCount": 22,
+    "notes": "Additional conversation for load distribution"
+  },
+  {
+    "id": "conversation_5",
+    "description": "Test conversation 5",
+    "participants": ["test6@example.com", "test7@example.com"],
+    "messageCount": 28,
+    "notes": "High message count conversation for pagination testing"
+  }
+]
+
+
